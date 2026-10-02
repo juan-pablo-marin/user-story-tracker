@@ -1,7 +1,7 @@
 -- Esquema de base de datos para seguimiento de HU
 -- Árbol flexible: 'nodos' auto-referenciado (parent_id NULL = módulo raíz).
 -- Las HU pueden colgar de cualquier nodo. Profundidad ilimitada.
--- Estados: 'PENDIENTE', 'EN_PROGRESO', 'TERMINADO'
+-- Estados: 'PENDIENTE', 'EN_PROGRESO', 'EN_REVISION', 'TERMINADO'
 
 CREATE TABLE IF NOT EXISTS nodos (
     id          SERIAL PRIMARY KEY,
@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS historias_usuario (
     codigo        VARCHAR(50) NOT NULL,
     nombre        VARCHAR(255) NOT NULL,
     estado        VARCHAR(20) NOT NULL DEFAULT 'PENDIENTE'
-                  CHECK (estado IN ('PENDIENTE', 'EN_PROGRESO', 'TERMINADO')),
+                  CHECK (estado IN ('PENDIENTE', 'EN_PROGRESO', 'EN_REVISION', 'TERMINADO')),
     observaciones TEXT,
     orden         INTEGER NOT NULL DEFAULT 0,
     creado_en     TIMESTAMPTZ NOT NULL DEFAULT now(),

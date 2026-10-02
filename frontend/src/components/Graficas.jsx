@@ -19,13 +19,13 @@ const COLOR_GRID = 'rgba(148, 163, 184, 0.15)';
 ChartJS.defaults.color = COLOR_TEXTO;
 
 // Orden de datasets en las barras apiladas (coincide con dataBarras)
-const ESTADO_POR_DATASET = ['TERMINADO', 'EN_PROGRESO', 'PENDIENTE'];
+const ESTADO_POR_DATASET = ['TERMINADO', 'EN_REVISION', 'EN_PROGRESO', 'PENDIENTE'];
 
 export default function Graficas({ estadisticas, filtro, onFiltrar }) {
   if (!estadisticas) return null;
 
   const { totales, porModulo } = estadisticas;
-  const totalHU = totales.PENDIENTE + totales.EN_PROGRESO + totales.TERMINADO;
+  const totalHU = totales.PENDIENTE + totales.EN_PROGRESO + totales.EN_REVISION + totales.TERMINADO;
 
   // Toggle: si ya está filtrado exactamente igual (mismo estado y módulo), limpia.
   const aplicarFiltro = (estado, moduloId = null) => {
@@ -58,6 +58,7 @@ export default function Graficas({ estadisticas, filtro, onFiltrar }) {
     labels: porModulo.map((m) => m.modulo),
     datasets: [
       { label: 'Terminado', data: porModulo.map((m) => m.terminado), backgroundColor: conFoco('#16a34a', 'TERMINADO') },
+      { label: 'En revisión', data: porModulo.map((m) => m.en_revision ?? 0), backgroundColor: conFoco('#3b82f6', 'EN_REVISION') },
       { label: 'En progreso', data: porModulo.map((m) => m.en_progreso), backgroundColor: conFoco('#f59e0b', 'EN_PROGRESO') },
       { label: 'Pendiente', data: porModulo.map((m) => m.pendiente), backgroundColor: conFoco('#e11d48', 'PENDIENTE') },
     ],
@@ -116,6 +117,7 @@ export default function Graficas({ estadisticas, filtro, onFiltrar }) {
         <div className="mini-stats">
           <span><b>{totales.PENDIENTE}</b> pendientes</span>
           <span><b>{totales.EN_PROGRESO}</b> en progreso</span>
+          <span><b>{totales.EN_REVISION ?? 0}</b> en revisión</span>
           <span><b>{totales.TERMINADO}</b> terminadas</span>
         </div>
       </div>

@@ -6,7 +6,7 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-const ESTADOS_VALIDOS = ['PENDIENTE', 'EN_PROGRESO', 'TERMINADO'];
+const ESTADOS_VALIDOS = ['PENDIENTE', 'EN_PROGRESO', 'EN_REVISION', 'TERMINADO'];
 
 // --- Salud ---
 app.get('/api/health', async (_req, res) => {
@@ -219,6 +219,7 @@ app.get('/api/estadisticas', async (_req, res, next) => {
         raices.nombre AS modulo,
         COUNT(h.id)::int AS total,
         COUNT(*) FILTER (WHERE h.estado = 'TERMINADO')::int AS terminado,
+        COUNT(*) FILTER (WHERE h.estado = 'EN_REVISION')::int AS en_revision,
         COUNT(*) FILTER (WHERE h.estado = 'EN_PROGRESO')::int AS en_progreso,
         COUNT(*) FILTER (WHERE h.estado = 'PENDIENTE')::int AS pendiente
       FROM nodos raices
@@ -229,7 +230,7 @@ app.get('/api/estadisticas', async (_req, res, next) => {
       ORDER BY raices.orden, raices.id
     `);
 
-    const base = { PENDIENTE: 0, EN_PROGRESO: 0, TERMINADO: 0 };
+    const base = { PENDIENTE: 0, EN_PROGRESO: 0, EN_REVISION: 0, TERMINADO: 0 };
     for (const row of totalesQ.rows) base[row.estado] = row.cantidad;
     res.json({ totales: base, porModulo: porModuloQ.rows });
   } catch (e) {

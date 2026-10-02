@@ -313,6 +313,7 @@ body {
 }
 .estado-pendiente { background: #3a1a1a; color: #fca5a5; border-color: #7f1d1d; }
 .estado-en_progreso { background: #3a2e12; color: #fcd34d; border-color: #92680f; }
+.estado-en_revision { background: #172554; color: #93c5fd; border-color: #1d4ed8; }
 .estado-terminado { background: #133021; color: #6ee7a8; border-color: #166534; }
 
 /* Modal */
