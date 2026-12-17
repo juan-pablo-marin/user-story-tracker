@@ -1,6 +1,6 @@
 # User Story Tracker for QA Teams
 
-[![ci](https://github.com/juan-pablo-marin/seguimiento-hu-qa/actions/workflows/ci.yml/badge.svg)](https://github.com/juan-pablo-marin/seguimiento-hu-qa/actions/workflows/ci.yml)
+[![ci](https://github.com/juan-pablo-marin/user-story-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/juan-pablo-marin/user-story-tracker/actions/workflows/ci.yml)
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
 ![Node.js](https://img.shields.io/badge/Node.js-Express-339933?logo=nodedotjs&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
@@ -38,8 +38,8 @@ Per-module statistics are computed in SQL with a **recursive CTE**, which finds 
 Requirements: Docker with Docker Compose.
 
 ```bash
-git clone https://github.com/juan-pablo-marin/seguimiento-hu-qa.git
-cd seguimiento-hu-qa
+git clone https://github.com/juan-pablo-marin/user-story-tracker.git
+cd user-story-tracker
 cp .env.example .env          # optional, defaults work out of the box
 docker compose up -d --build
 ```
