@@ -1,146 +1,126 @@
-# Seguimiento de Historias de Usuario (HU) — Panel de QA
+# User Story Tracker for QA Teams
 
-Aplicación web para llevar el progreso de las HU de un proyecto de software, agrupadas por módulos. Permite crear, editar y eliminar módulos y HU, cambiar su estado y visualizar el avance con gráficas.
+[![ci](https://github.com/juan-pablo-marin/seguimiento-hu-qa/actions/workflows/ci.yml/badge.svg)](https://github.com/juan-pablo-marin/seguimiento-hu-qa/actions/workflows/ci.yml)
+![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
+![Node.js](https://img.shields.io/badge/Node.js-Express-339933?logo=nodedotjs&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 
-Pensada como herramienta interna de QA (sin autenticación por ahora, un solo proyecto).
+A full-stack web app to track the QA progress of user stories, grouped in a tree of modules of any depth, with live charts.
 
-## Características
+I built it for the QA team I work with, to replace a spreadsheet. The goal was to see at a glance which modules are done, in progress, in review or not started.
 
-- **Jerarquía flexible (árbol de profundidad ilimitada)**: un módulo puede tener HU directas, o subniveles, y cada subnivel puede tener a su vez más subniveles. Las HU pueden colgar de cualquier nodo. Desde cualquier nodo se puede crear un “+ Subnivel” o agregar “+ HU”.
-- **HU** con código (`HU-001`), nombre/descripción, estado y observaciones.
-- **3 estados**: `Pendiente`, `En progreso`, `Terminado`.
-- **Modo oscuro** (más cómodo para la vista).
-- **Buscador** por código o nombre de HU, combinable con los demás filtros.
-- **Filtros por estado** desde varios lugares (sincronizados entre sí):
-  - **Cards** (Total / Pendiente / En progreso / Terminado): filtran ese estado en **todos** los módulos.
-  - **Torta**: clic en un segmento filtra ese estado en **todos** los módulos (global).
-  - **Barras**: clic en una franja de color filtra ese estado **solo en el módulo** de esa barra (estado + módulo).
-  - Volver a hacer clic en la misma combinación la limpia (toggle).
-  - Los filtros activos se muestran como chips, con un botón “Limpiar filtros”.
-  - Al filtrar se conserva la jerarquía completa (módulo › submódulo › HU) para ubicar cada HU; los módulos y submódulos sin coincidencias se ocultan.
-- **CRUD completo** de módulos, submódulos y HU.
-- Cambio de estado directo desde la tabla (selector inline).
-- **Gráficas**:
-  - Torta: distribución global de estados.
-  - Barras apiladas: HU por módulo según estado.
-  - Indicador de progreso general (% terminado).
-- **Persistencia** real en PostgreSQL (volumen Docker).
-- Todo **dockerizado** con `docker compose`.
+> The UI is in Spanish (HU = *historia de usuario*, user story).
 
-## Arquitectura
+## Features
 
-| Servicio | Tecnología | Puerto |
-|----------|-----------|--------|
-| `frontend` | React + Vite, servido con Nginx | `8088` |
-| `backend` | Node.js + Express (API REST) | `4000` |
-| `db` | PostgreSQL 16 | `5539` (host) → `5432` (contenedor) |
+- **Unlimited module tree:** a module can contain sub-levels and user stories at any depth. The tree lives in a single self-referencing table (`nodos.parent_id`).
+- **Four statuses:** pending, in progress, in review and done. You can change the status inline from the table.
+- **Charts** (Chart.js): a global status pie, stacked bars per module and an overall progress indicator.
+- **Linked filters:** clicking a card, a pie slice or a bar segment filters the tree, and all three stay in sync. Active filters show as chips. You can also search by story code or name.
+- **Full CRUD** for modules, sub-levels and stories. Deleting a module cascades to everything under it.
+- **Dark mode.**
+- **One command to run** with Docker Compose. Data persists in a named volume.
 
-El frontend habla con el backend vía `/api` (Nginx hace proxy al servicio `backend`).
+## Architecture
 
-## Requisitos
+```mermaid
+flowchart LR
+    browser([Browser]) --> nginx[frontend<br/>React + Vite<br/>served by Nginx :8088]
+    nginx -->|/api proxy| api[backend<br/>Node.js + Express :4000]
+    api --> db[(PostgreSQL 16)]
+```
 
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) instalado y **en ejecución**.
+Per-module statistics are computed in SQL with a **recursive CTE**, which finds the root module of every node, so stories at any depth are counted under the right module.
 
-## Cómo ejecutar
+## Getting started
 
-Desde la raíz del proyecto:
+Requirements: Docker with Docker Compose.
 
 ```bash
-# (opcional) copiar variables de entorno
-cp .env.example .env
-
-# construir y levantar todo
+git clone https://github.com/juan-pablo-marin/seguimiento-hu-qa.git
+cd seguimiento-hu-qa
+cp .env.example .env          # optional, defaults work out of the box
 docker compose up -d --build
 ```
 
-Luego abre: **http://localhost:8088**
-
-La base de datos se inicializa automáticamente con el esquema y unos datos de ejemplo (`db/init.sql`).
-
-### Comandos útiles
+Open <http://localhost:8088>. The database is created with the schema and sample data from [`db/init.sql`](db/init.sql).
 
 ```bash
-docker compose logs -f          # ver logs
-docker compose down             # detener (conserva los datos)
-docker compose down -v          # detener y BORRAR los datos (elimina el volumen)
-docker compose up -d --build    # reconstruir tras cambios de código
+docker compose logs -f        # follow logs
+docker compose down           # stop, keep data
+docker compose down -v        # stop and delete data
 ```
 
-## Persistencia
+## Testing
 
-Los datos de PostgreSQL viven en el volumen `db_data`, así que sobreviven a reinicios y a `docker compose down`. Solo se borran con `docker compose down -v`.
+[`tests/api-smoke.sh`](tests/api-smoke.sh) is an end-to-end suite that runs against the whole stack (Nginx → Express → PostgreSQL). It covers:
 
-## Variables de entorno
+- input validation (empty names, unknown parents, invalid statuses);
+- creating modules, sub-levels and stories;
+- status changes and `404` handling;
+- statistics aggregated to the root module;
+- cascade deletes.
 
-Definidas en `.env` (ver `.env.example`):
-
-| Variable | Por defecto | Descripción |
-|----------|-------------|-------------|
-| `DB_USER` | `postgres` | Usuario de PostgreSQL |
-| `DB_PASSWORD` | `postgres` | Contraseña de PostgreSQL |
-| `DB_NAME` | `hu_tracker` | Nombre de la base de datos |
-
-## API REST (referencia rápida)
-
-Base: `http://localhost:4000/api`
-
-> Nota de puertos: el frontend queda en `8088` y PostgreSQL se expone en el host en `5539` (mapeado al `5432` interno) para no chocar con otro Postgres local.
-
-| Método | Ruta | Descripción |
-|--------|------|-------------|
-| GET | `/health` | Salud del servicio |
-| GET | `/modulos` | Árbol completo (módulos raíz con subniveles y HU) |
-| POST | `/nodos` | Crear nodo (módulo raíz si `parent_id` es null; subnivel si trae `parent_id`) |
-| PUT | `/nodos/:id` | Editar / renombrar nodo |
-| DELETE | `/nodos/:id` | Eliminar nodo (cascada: subniveles y HU del subárbol) |
-| POST | `/hu` | Crear HU (dentro de cualquier nodo, vía `nodo_id`) |
-| PUT | `/hu/:id` | Editar HU |
-| PATCH | `/hu/:id/estado` | Cambiar solo el estado |
-| DELETE | `/hu/:id` | Eliminar HU |
-| GET | `/estadisticas` | Datos para las gráficas |
-
-## Estructura del proyecto
-
+```bash
+docker compose up -d --build
+BASE_URL=http://localhost:8088/api bash tests/api-smoke.sh   # needs curl + jq
 ```
-.
+
+GitHub Actions runs the frontend build and this suite on every push.
+
+## REST API
+
+Base URL: `http://localhost:4000/api` (or `http://localhost:8088/api` through Nginx)
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/health` | Service and database health |
+| GET | `/modulos` | Full tree: root modules with sub-levels and stories |
+| POST | `/nodos` | Create a node (root module if `parent_id` is null) |
+| PUT | `/nodos/:id` | Rename or reorder a node |
+| DELETE | `/nodos/:id` | Delete a node and its whole subtree |
+| POST | `/hu` | Create a user story under a node (`nodo_id`) |
+| PUT | `/hu/:id` | Update a user story |
+| PATCH | `/hu/:id/estado` | Change only the status |
+| DELETE | `/hu/:id` | Delete a user story |
+| GET | `/estadisticas` | Totals per status and per root module |
+
+## Configuration
+
+| Variable | Default | Description |
+|---|---|---|
+| `DB_USER` | `postgres` | PostgreSQL user |
+| `DB_PASSWORD` | `postgres` | PostgreSQL password |
+| `DB_NAME` | `hu_tracker` | Database name |
+
+PostgreSQL is published on host port `5539` so it does not clash with a local PostgreSQL install.
+
+## Project structure
+
+```text
 ├── docker-compose.yml
-├── .env.example
 ├── db/
-│   └── init.sql            # esquema + datos de ejemplo
-├── backend/                # API Express
-│   ├── Dockerfile
-│   └── src/
-│       ├── server.js
-│       └── db.js
-└── frontend/               # React + Vite
-    ├── Dockerfile
-    ├── nginx.conf
-    └── src/
-        ├── App.jsx
-        ├── api.js
-        ├── constantes.js
-        └── components/
-            ├── Graficas.jsx
-            └── Modal.jsx
+│   ├── init.sql                  # schema + sample data
+│   ├── migracion_submodulos.sql  # migration: modules -> modules + sub-modules
+│   └── migracion_nodos.sql       # migration: fixed levels -> self-referencing tree
+├── backend/                      # Express REST API
+│   └── src/{server.js, db.js}
+├── frontend/                     # React + Vite, served by Nginx
+│   └── src/{App.jsx, api.js, components/}
+└── tests/api-smoke.sh            # end-to-end API tests
 ```
 
-## Desarrollo local (sin Docker, opcional)
+## Local development without Docker
 
-Requiere Node 20+ y un PostgreSQL local.
+Requires Node 20+ and a local PostgreSQL.
 
 ```bash
-# backend
-cd backend
-npm install
-DB_HOST=localhost npm start
-
-# frontend (en otra terminal)
-cd frontend
-npm install
-npm run dev      # http://localhost:5173
+cd backend && npm install && DB_HOST=localhost npm start
+cd frontend && npm install && npm run dev     # http://localhost:5173
 ```
 
-## Notas
+## Roadmap
 
-- Herramienta interna: no incluye autenticación.
-- Diseñada para un único proyecto; se puede extender a multi-proyecto añadiendo una tabla `proyectos` y una FK en `modulos`.
+- Authentication and multiple projects (`proyectos` table with a foreign key on root nodes)
+- Unit tests for the tree builder
